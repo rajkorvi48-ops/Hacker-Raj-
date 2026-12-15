@@ -14,36 +14,15 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.2'
-      - name: Fix Manifest & Build APK
+      - name: Clean & Build APK
         run: |
+          mkdir -p temp_src
+          find . -name "MainActivity.kt" -exec cp {} temp_src/MainActivity.kt \; 2>/dev/null || true
+          find . -name "FloatingAaryaService.kt" -exec cp {} temp_src/FloatingAaryaService.kt \; 2>/dev/null || true
+          rm -rf app/src
           mkdir -p app/src/main/java/com/hackerraj/aarya
-          find . -name "MainActivity.kt" -exec cp {} app/src/main/java/com/hackerraj/aarya/MainActivity.kt \; 2>/dev/null || true
-          find . -name "FloatingAaryaService.kt" -exec cp {} app/src/main/java/com/hackerraj/aarya/FloatingAaryaService.kt \; 2>/dev/null || true
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com">
-              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-              <uses-permission android:name="android.permission.RECORD_AUDIO" />
-              <uses-permission android:name="android.permission.INTERNET" />
-              <application
-                  android:allowBackup="true"
-                  android:label="Hacker Raj"
-                  android:theme="@android:style/Theme.Material.NoActionBar">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.CATEGORY_LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-                  <service
-                      android:name=".FloatingAaryaService"
-                      android:enabled="true"
-                      android:exported="false" />
-              </application>
-          </manifest>
-          EOF
+          cp temp_src/*.kt app/src/main/java/com/hackerraj/aarya/
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://android.com">\n    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.INTERNET" />\n    <application android:allowBackup="true" android:label="Hacker Raj" android:theme="@android:style/Theme.Material.NoActionBar">\n        <activity android:name=".MainActivity" android:exported="true">\n            <intent-filter>\n                <action android:name="android.intent.action.MAIN" />\n                <category android:name="android.intent.category.CATEGORY_LAUNCHER" />\n            </intent-filter>\n        </activity>\n        <service android:name=".FloatingAaryaService" android:enabled="true" android:exported="false" />\n    </application>\n</manifest>\n' > app/src/main/AndroidManifest.xml
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           gradle assembleDebug
       - name: Upload APK
